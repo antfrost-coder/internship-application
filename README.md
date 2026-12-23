@@ -1,75 +1,107 @@
 # Internship Application (IAp)
 
-Web platform that connects **students**, **companies** and **school staff** around internships: students search and apply to offers, recruiters publish offers and manage applications, school staff follow each student's internship search, and administrators manage accounts.
+![CI](https://github.com/antfrost-coder/internship-application/actions/workflows/ci.yml/badge.svg)
 
-The product is specified in [`docs/`](docs): `BRD.pdf` (why), `SRS.pdf` (what) and `SDD.pdf` (how). Work is tracked in the Jira project **SCRUM**.
+Web platform that follows an internship from the first application to the approval by the school. Software Engineering project, ESILV A4.
 
-| Layer | Technology |
+| Role | What they do |
 |---|---|
-| Backend | Node.js 20+, Express, REST + JSON |
-| Database | PostgreSQL 16 |
-| Auth | bcrypt password hashes, JWT bearer tokens, role-based access control |
-| Tests | Vitest + Supertest |
-| Frontend | React (planned, `frontend/`) |
+| **Student** | profile, skills and CV, search and filters with a skills match, applications and their status, internship file for the school |
+| **Recruiter** | company page, offers, candidates with their profile and CV, application status |
+| **School staff** | situation of every student, students without an internship, approval of internships |
+| **Administrator** | accounts and roles, access to every record |
 
-## Repository layout
+![Offers sorted by skills match](docs/screenshots/offers.png)
 
-```
-backend/
-  src/
-    app.js            Express app (dependencies injected, easy to test)
-    index.js          Server entry point
-    config.js         Environment variables
-    domain/           Roles
-    routes/           HTTP layer
-    services/         Business rules
-    repositories/     SQL (PostgreSQL)
-    middleware/       authenticate, authorize, error handling
-    db/               migrations/*.sql, migrate.js, seedAdmin.js
-  test/               Integration tests (test/*.test.js) and unit tests (test/unit)
-docs/                 BRD, SRS, SDD
-.github/workflows/    CI
-```
+## Run it
 
-## Getting started
+You need Node.js 22.12 or later and a MongoDB database (Atlas or Docker).
 
 ```bash
-docker compose up -d                 # PostgreSQL on localhost:5432 (or use your own server)
-cd backend
-cp .env.example .env                 # then set JWT_SECRET to a long random value
-npm ci
-npm run migrate                      # create the tables
-npm run seed:admin                   # first administrator (ADMIN_EMAIL / ADMIN_PASSWORD from .env)
-npm run dev                          # http://localhost:3000
+npm install && npm run setup           # dependencies of the root, backend and frontend
+cp backend/.env.example backend/.env   # Windows: copy backend\.env.example backend\.env
 ```
 
-Other commands: `npm test`, `npm run test:coverage`, `npm run lint`.
-Tests do not need a database: they run against an in-memory repository.
+Fill in `backend/.env`:
+
+- `MONGO_URI`: the Atlas connection string, or `mongodb://localhost:27017/iap` after `docker compose up -d`
+- `MONGO_URI_TEST`: same server, with a database name that ends with `_test`
+- `JWT_SECRET`: any long random text
+
+```bash
+npm run seed    # WARNING: replaces everything in the database with the demo data
+npm run dev     # API on http://localhost:3000, application on http://localhost:5173
+```
+
+Demo accounts (fictional people), password `Internship2026!`:
+
+| Role | Email |
+|---|---|
+| Student | `ines.petit@edu.devinci.fr` |
+| Recruiter (CloudWorks) | `marc@cloudworks.example.com` |
+| School staff | `school@iap.example.com` |
+| Administrator | `admin@iap.example.com` |
+
+These accounts are public: use the seed for demonstrations only.
+
+## How it is built
+
+React (Vite) calls a REST API in JSON. The API is Node.js and Express, organised as MVC, with Mongoose and MongoDB.
+
+```
+backend/src/
+  routes/        URL, allowed roles → controller
+  middleware/    authentication (JWT) and role check
+  controllers/   business rules
+  models/        Mongoose schemas, indexes, middleware, query helpers
+  utils/         validation, ownership rules, matching, notifications, views
+backend/tests/   unit (no database) and integration (HTTP → MongoDB)
+frontend/src/
+  api/           the only code that calls the API
+  hooks/         session, data loading, actions
+  components/    layout, journey, fields, dialogs
+  pages/         one file per screen
+docs/            BRD, SRS, SDD, architecture notes
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the main decisions, including why the database is MongoDB and not the PostgreSQL of the first SDD.
 
 ## API
 
-Errors always look like `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+Send the token from the login as `Authorization: Bearer <token>`. Errors are `{ "error": true, "message": "..." }`.
 
-| Method | Path | Access | Jira | Description |
-|---|---|---|---|---|
-| POST | `/api/auth/register` | public | SCRUM-13 | Create an account. `role` must be `student` or `recruiter`. |
-| POST | `/api/auth/login` | public | SCRUM-14 | Returns `{ token, user }`. Send the token as `Authorization: Bearer <token>`. |
-| GET | `/api/auth/me` | any signed-in user | SCRUM-14 | Current user. |
-| GET | `/api/users` | admin | SCRUM-15 | List accounts. |
-| PATCH | `/api/users/:id/role` | admin | SCRUM-15 | Change a user's role (`student`, `recruiter`, `school_staff`, `admin`). |
-| GET | `/health` | public | | Liveness check. |
+| Route | Who | Jira |
+|---|---|---|
+| `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | everyone | SCRUM-13, 14 |
+| `GET /api/users`, `PUT /api/users/:id/role` | administrator | SCRUM-15 |
+| `/api/students`, `/api/students/:id` | the student, the school, recruiters for their candidates | SCRUM-16, 19, 39 |
+| `GET`, `PUT /api/students/:id/cv` | same rule; PDF, 2 MB at most | SCRUM-18 |
+| `/api/companies`, `/api/companies/:id/offers` | everyone reads, the recruiter edits their company | SCRUM-32 to 35, 40 |
+| `/api/offers?q=&location=&field=&status=` | everyone reads, the recruiter edits their offers | SCRUM-20 to 23, 41 |
+| `/api/applications` | the student and the company concerned, the school | SCRUM-24 to 27, 42 |
+| `/api/internships`, `PUT /api/internships/:id/decision` | the student sends, the school decides | SCRUM-17, 36 to 38 |
+| `GET /api/notifications`, `PUT /api/notifications/read` | own notifications | SCRUM-28, 29 |
+| `GET /api/monitoring/students`, `GET /api/metrics` | school, administrator | SCRUM-30, 31, 43 |
 
-Rules worth knowing:
-- `school_staff` and `admin` accounts cannot be self-registered; an administrator assigns them. The first administrator comes from `npm run seed:admin`.
-- Roles are read from the database on every request, so a role change applies immediately to tokens already issued.
-- An administrator cannot change their own role (prevents locking everyone out).
-- Login answers identically for an unknown email and a wrong password.
+The Postman collection is in `backend/postman/`. Run the login first: it stores the token for the other requests.
 
-## Team workflow
+## Tests
 
-Every piece of work starts from a Jira story (`SCRUM-<number>`):
+```bash
+npm run lint
+npm test        # needs MONGO_URI_TEST; fails if coverage is below 80 %
+```
 
-- Branch: `feature/SCRUM-14-login`
-- Commit: `feat(SCRUM-14): add login endpoint`
-- Pull request title: `SCRUM-14 | Implement login`
-- CI must be green before merging into `main`. It lints, runs the tests (coverage thresholds: lines, functions, statements 80 %, branches 70 %) and applies the SQL migrations on a real PostgreSQL.
+GitHub Actions runs the same checks on every pull request, against a real MongoDB 7.
+
+## Limits of this version
+
+- Notifications are shown in the application, not sent by email.
+- HTTPS depends on the hosting: the project runs locally and is not deployed.
+- There is no password reset and no limit on login attempts.
+- A student cannot delete their own account; an administrator can, once their applications are withdrawn.
+
+## Team
+
+Thibault Allory, Ewen Chambonneau, Alan Cocusse, Felicia Afonso. Work is tracked in the Jira project SCRUM.
+Branches are named `feature/SCRUM-<number>-<subject>` and commits `feat(SCRUM-<number>): <subject>`.
