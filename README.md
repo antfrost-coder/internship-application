@@ -92,7 +92,7 @@ npm run lint
 npm test        # needs MONGO_URI_TEST; fails if coverage is below 80 %
 ```
 
-GitHub Actions runs the same checks on every pull request, against a real MongoDB 7.
+GitHub Actions runs the same checks on every pushed branch, against a real MongoDB 7.
 
 ## Limits of this version
 
