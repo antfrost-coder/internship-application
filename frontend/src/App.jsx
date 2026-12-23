@@ -1,44 +1,81 @@
-﻿import { useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
-import Header from './components/Header'
-import CompaniesPage from './pages/CompaniesPage'
-import StudentsPage from './pages/StudentsPage'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { api, getToken, setToken } from './api/client'
+import { SessionContext } from './hooks/useSession'
+import Layout from './components/Layout'
+import LoginPage from './pages/LoginPage'
 import OffersPage from './pages/OffersPage'
-import ApplicationsPage from './pages/ApplicationsPage'
+import MyApplicationsPage from './pages/MyApplicationsPage'
+import ProfilePage from './pages/ProfilePage'
+import CompanyPage from './pages/CompanyPage'
+import MyOffersPage from './pages/MyOffersPage'
+import CandidatesPage from './pages/CandidatesPage'
 import MonitoringPage from './pages/MonitoringPage'
+import ValidationsPage from './pages/ValidationsPage'
+import UsersPage from './pages/UsersPage'
+import NotificationsPage from './pages/NotificationsPage'
 
-function App() {
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    fetch('/api')
-      .then((res) => res.json())
-      .then((data) => setMessage(data.message || JSON.stringify(data)))
-  }, [])
-
-  return (
-    <BrowserRouter>
-      <nav style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-        <Link to="/">Home</Link>
-        <Link to="/greeting">Greeting</Link>
-        <Link to="/companies">Companies</Link>
-        <Link to="/students">Students</Link>
-        <Link to="/offers">Offers</Link>
-        <Link to="/applications">Applications</Link>
-        <Link to="/monitoring">Monitoring</Link>
-      </nav>
-
-      <Routes>
-        <Route path="/" element={<Header />} />
-        <Route path="/greeting" element={<p>{message}</p>} />
-        <Route path="/companies" element={<CompaniesPage />} />
-        <Route path="/students" element={<StudentsPage />} />
-        <Route path="/offers" element={<OffersPage />} />
-        <Route path="/applications" element={<ApplicationsPage />} />
-        <Route path="/monitoring" element={<MonitoringPage />} />
-      </Routes>
-    </BrowserRouter>
-  )
+/**
+ * Pages of each role; the first one is the home page. This only shapes the
+ * interface: the API checks the role again on every request.
+ */
+const PAGES = {
+  student: { offers: OffersPage, applications: MyApplicationsPage, profile: ProfilePage },
+  recruiter: { candidates: CandidatesPage, 'my-offers': MyOffersPage, company: CompanyPage },
+  school_staff: { monitoring: MonitoringPage, validations: ValidationsPage, offers: OffersPage },
+  admin: { users: UsersPage, monitoring: MonitoringPage, validations: ValidationsPage, offers: OffersPage },
 }
 
-export default App
+export default function App() {
+  const [user, setUser] = useState(null)
+  const [checking, setChecking] = useState(() => Boolean(getToken()))
+
+  const logOut = useCallback(() => {
+    setToken(null)
+    setUser(null)
+  }, [])
+
+  // After a page refresh, the saved token brings the session back.
+  useEffect(() => {
+    window.addEventListener('session-expired', logOut)
+    if (getToken()) {
+      api
+        .get('/auth/me')
+        .then(setUser)
+        .catch(() => {})
+        .finally(() => setChecking(false))
+    }
+    return () => window.removeEventListener('session-expired', logOut)
+  }, [logOut])
+
+  const session = useMemo(() => ({ user, setUser, logOut }), [user, logOut])
+
+  if (checking) return <p className="muted page">Loading…</p>
+
+  const pages = user ? PAGES[user.role] : null
+  // A recruiter without a company starts by creating it.
+  const home = user?.role === 'recruiter' && !user.companyId ? 'company' : pages && Object.keys(pages)[0]
+
+  return (
+    <SessionContext value={session}>
+      <BrowserRouter>
+        {user ? (
+          <Routes>
+            <Route element={<Layout key={user.id} />}>
+              {Object.entries(pages).map(([path, PageComponent]) => (
+                <Route key={path} path={path} element={<PageComponent />} />
+              ))}
+              <Route path="notifications" element={<NotificationsPage />} />
+            </Route>
+            <Route path="*" element={<Navigate to={`/${home}`} replace />} />
+          </Routes>
+        ) : (
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        )}
+      </BrowserRouter>
+    </SessionContext>
+  )
+}

@@ -1,82 +1,68 @@
-﻿// src/pages/MonitoringPage.jsx
-import useMonitoring from '../hooks/useMonitoring'
-import MonitoringRow from '../components/MonitoringRow'
+import { useState } from 'react'
+import useData from '../hooks/useData'
+import { Badge, Loaded, Page } from '../components/ui'
+import { INTERNSHIP_LABELS, VALIDATION_LABELS } from '../labels'
 
+const TONES = { placed: 'good', applying: 'wait', searching: 'bad' }
+
+/** Progress of every student (SCRUM-30) and students without an internship (SCRUM-31). */
 export default function MonitoringPage() {
-  const {
-    studentStatuses,
-    metrics,
-    statusFilter,
-    setStatusFilter,
-    loading,
-    error,
-    reload,
-  } = useMonitoring()
-
-  if (loading) return <p>Loading monitoring data...</p>
+  const students = useData('/monitoring/students')
+  const [status, setStatus] = useState('')
 
   return (
-    <div>
-      <h2>School Monitoring &amp; Platform Metrics</h2>
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-
-      <div style={{ marginBottom: '1rem' }}>
-        <button onClick={reload}>Refresh</button>{' '}
-        <label>
-          Filter by status:{' '}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All</option>
-            <option value="searching">searching</option>
-            <option value="applying">applying</option>
-            <option value="placed">placed</option>
-          </select>
-        </label>
-      </div>
-
-      {metrics && (
-        <section style={{ marginBottom: '1.5rem' }}>
-          <h3>Platform Metrics</h3>
-          <ul>
-            <li>
-              System: <strong>{metrics.status}</strong> (uptime:{' '}
-              {metrics.uptimeSeconds}s, memory: {metrics.memoryMB} MB, Node{' '}
-              {metrics.node})
-            </li>
-            <li>
-              Students: <strong>{metrics.platform?.students ?? 0}</strong> (
-              {metrics.platform?.studentsWithoutInternship ?? 0} searching)
-            </li>
-            <li>
-              Companies: <strong>{metrics.platform?.companies ?? 0}</strong>
-            </li>
-            <li>
-              Offers: open {metrics.platform?.offers?.open ?? 0} / closed{' '}
-              {metrics.platform?.offers?.closed ?? 0}
-            </li>
-            <li>
-              Applications: pending {metrics.platform?.applications?.pending ?? 0}{' '}
-              / accepted {metrics.platform?.applications?.accepted ?? 0} /
-              rejected {metrics.platform?.applications?.rejected ?? 0}
-            </li>
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <h3>Student Internship Statuses</h3>
-        {studentStatuses.length === 0 ? (
-          <p>No students match this filter.</p>
-        ) : (
-          <ul>
-            {studentStatuses.map((entry) => (
-              <MonitoringRow key={entry.studentId} entry={entry} />
-            ))}
-          </ul>
+    <Page title="Students" intro="Computed from the applications, always up to date.">
+      <Loaded state={students} empty="No student is registered yet.">
+        {(list) => (
+          <>
+            <div className="totals" role="group" aria-label="Filter by situation">
+              {Object.entries(INTERNSHIP_LABELS).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`total ${TONES[value]}`}
+                  aria-pressed={status === value}
+                  onClick={() => setStatus(status === value ? '' : value)}
+                >
+                  <strong>{list.filter((s) => s.internshipStatus === value).length}</strong> {label}
+                </button>
+              ))}
+            </div>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Program</th>
+                    <th>Situation</th>
+                    <th>Applications</th>
+                    <th>Internship</th>
+                    <th>Validation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list
+                    .filter((s) => !status || s.internshipStatus === status)
+                    .map((s) => (
+                      <tr key={s.studentId}>
+                        <td>
+                          <strong>{s.studentName}</strong>
+                        </td>
+                        <td>{s.program}</td>
+                        <td>
+                          <Badge tone={TONES[s.internshipStatus]}>{INTERNSHIP_LABELS[s.internshipStatus]}</Badge>
+                        </td>
+                        <td>{s.applications}</td>
+                        <td>{s.internship ? `${s.internship.offerTitle}, ${s.internship.companyName}` : ''}</td>
+                        <td>{s.internship ? (VALIDATION_LABELS[s.validation] ?? 'File not sent') : ''}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-      </section>
-    </div>
+      </Loaded>
+    </Page>
   )
 }
