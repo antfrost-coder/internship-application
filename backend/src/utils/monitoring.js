@@ -5,14 +5,16 @@
  */
 export const INTERNSHIP_STATUSES = ['placed', 'applying', 'searching']
 
+const IN_PROGRESS = ['pending', 'under_review', 'interview']
+
 /**
  * placed    : at least one accepted application
- * applying  : no accepted application, at least one pending
+ * applying  : no accepted application, at least one in progress
  * searching : nothing in progress, the school should help this student (SCRUM-31)
  */
 export function internshipStatus (applications) {
   if (applications.some(a => a.status === 'accepted')) return 'placed'
-  if (applications.some(a => a.status === 'pending')) return 'applying'
+  if (applications.some(a => IN_PROGRESS.includes(a.status))) return 'applying'
   return 'searching'
 }
 
@@ -20,7 +22,7 @@ export function internshipStatus (applications) {
  * One row per student. `applications` are application views
  * (see utils/views.js), so they already carry offerTitle and companyName.
  */
-export function buildStudentStatuses (students, applications, { status } = {}) {
+export function buildStudentStatuses (students, applications, { status, internships = [] } = {}) {
   return students
     .map(student => {
       const own = applications.filter(a => String(a.studentId) === String(student.id))
@@ -31,7 +33,9 @@ export function buildStudentStatuses (students, applications, { status } = {}) {
         program: student.program,
         internshipStatus: internshipStatus(own),
         applications: own.length,
-        internship: accepted ? { offerTitle: accepted.offerTitle, companyName: accepted.companyName } : null
+        internship: accepted ? { offerTitle: accepted.offerTitle, companyName: accepted.companyName } : null,
+        // Validation by the school (SCRUM-36): null until the student sends the file.
+        validation: internships.find(i => String(i.studentId) === String(student.id))?.status ?? null
       }
     })
     .filter(row => status === undefined || row.internshipStatus === status)

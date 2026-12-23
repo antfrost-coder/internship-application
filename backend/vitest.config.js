@@ -10,6 +10,10 @@ import dotenv from 'dotenv'
 
 dotenv.config({ quiet: true })
 
+// Only for the tests: fast hashing and a throwaway signing key.
+process.env.JWT_SECRET = 'test-only-secret'
+process.env.BCRYPT_ROUNDS = '4'
+
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.js'],
@@ -19,7 +23,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js'],
-      exclude: ['src/index.js', 'src/db/seed.js'],
+      exclude: ['src/index.js', 'src/db/seed.js', 'src/db/demoData.js'],
       thresholds: {
         lines: 80,
         functions: 80,

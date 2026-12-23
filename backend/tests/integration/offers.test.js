@@ -1,14 +1,15 @@
 /**
  * Integration tests for /api/offers (SCRUM-41).
  */
-import request from 'supertest'
 import { describe, it, expect } from 'vitest'
 import app from '../../src/app.js'
 import { Offer } from '../../src/models/index.js'
-import { useTestDatabase, UNKNOWN_ID } from '../helpers/testDb.js'
+import { useTestDatabase, UNKNOWN_ID, as } from '../helpers/testDb.js'
 
 describe('Offers API (integration)', () => {
   const seeded = useTestDatabase()
+  // These tests check the CRUD rules as an administrator; access rights are in access.test.js.
+  const request = app => as(app, seeded().users.admin)
   const newOffer = () => ({
     companyId: seeded().companies.cloudWorks.id, title: 'Cloud Security Intern', field: 'Cloud', location: 'Lyon', durationWeeks: 24
   })

@@ -5,7 +5,10 @@
 import mongoose from 'mongoose'
 import { schemaOptions, duplicateKeyAsConflict } from './plugins.js'
 
-export const APPLICATION_STATUSES = ['pending', 'accepted', 'rejected']
+export const APPLICATION_STATUSES = ['pending', 'under_review', 'interview', 'accepted', 'rejected']
+
+/** The recruiter has made a final decision. */
+export const isDecided = status => status === 'accepted' || status === 'rejected'
 
 const applicationSchema = new mongoose.Schema(
   {
@@ -24,11 +27,11 @@ applicationSchema.index({ studentId: 1, offerId: 1 }, { unique: true })
 
 /**
  * Middleware: when the recruiter accepts or rejects (SCRUM-26), record the
- * decision date; moving back to "pending" clears it.
+ * decision date; moving back to an earlier step clears it.
  */
 applicationSchema.pre('save', function () {
   if (this.isNew || !this.isModified('status')) return
-  this.decidedAt = this.status === 'pending' ? null : new Date()
+  this.decidedAt = isDecided(this.status) ? new Date() : null
 })
 
 duplicateKeyAsConflict(applicationSchema, 'The student has already applied to this offer')

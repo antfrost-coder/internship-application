@@ -15,6 +15,7 @@ const studentSchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true, lowercase: true, unique: true, match: [EMAIL, 'email must be a valid email address'] },
     program: { type: String, required: true, trim: true },
     skills: { type: [String], default: [] },
+    cvFileName: { type: String, default: null },
     cvUrl: { type: String, default: null, match: [URL, 'cvUrl must be an http(s) URL'] }
   },
   schemaOptions

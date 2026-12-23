@@ -9,6 +9,7 @@ import { connectToDb } from './db/mongo.js'
 const port = process.env.PORT || 3000
 
 async function start () {
+  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set: see .env.example')
   await connectToDb()
   app.listen(port, () => {
     console.log(`API running at http://localhost:${port}`)

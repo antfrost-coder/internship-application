@@ -22,6 +22,7 @@ const offerSchema = new mongoose.Schema(
       validate: { validator: Number.isInteger, message: 'durationWeeks must be an integer between 1 and 52' }
     },
     description: { type: String, default: null, trim: true },
+    requiredSkills: { type: [String], default: [] },
     status: { type: String, enum: OFFER_STATUSES, default: 'open' },
     publishedAt: { type: Date, default: Date.now },
     closedAt: { type: Date, default: null }
@@ -44,10 +45,10 @@ preventDeleteWhileReferenced(offerSchema, {
   message: 'Offer still has applications; close it instead'
 })
 
-/** Query helper: search words in the title or the description (SCRUM-22). */
+/** Query helper: search words in the title, the description or the skills (SCRUM-22). */
 offerSchema.query.search = function (q) {
   if (q === undefined || q === '') return this
-  return this.where({ $or: [{ title: containsText(q) }, { description: containsText(q) }] })
+  return this.where({ $or: [{ title: containsText(q) }, { description: containsText(q) }, { requiredSkills: containsText(q) }] })
 }
 
 /** Query helper: filters by location, field, status or company (SCRUM-23, SCRUM-34). */

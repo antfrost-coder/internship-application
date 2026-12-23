@@ -83,7 +83,7 @@ describe('Offer model', () => {
 
   it('search and filterBy query helpers (SCRUM-22, SCRUM-23)', () => {
     const filter = Offer.find().search('pipe').filterBy({ location: 'paris', field: 'ai', status: 'open', companyId: ID }).getFilter()
-    expect(filter.$or).toHaveLength(2)
+    expect(filter.$or).toHaveLength(3)
     expect(filter.$or[0].title.test('CI/CD Pipelines')).toBe(true)
     expect(filter.location.test('Paris')).toBe(true)
     expect(filter.field.test('AI')).toBe(true)

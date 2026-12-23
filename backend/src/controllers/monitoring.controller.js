@@ -1,7 +1,9 @@
 /**
  * Monitoring controller: School Monitoring (SCRUM-10, story SCRUM-43) and platform metrics.
  */
-import { Student, Company, Offer, Application, OFFER_STATUSES, APPLICATION_STATUSES } from '../models/index.js'
+import {
+  Student, Company, Offer, Application, Internship, OFFER_STATUSES, APPLICATION_STATUSES
+} from '../models/index.js'
 import { INTERNSHIP_STATUSES, buildStudentStatuses } from '../utils/monitoring.js'
 import { getMetrics, countsByValue } from '../utils/metrics.js'
 import { applicationView } from '../utils/views.js'
@@ -10,10 +12,11 @@ import { httpError } from '../utils/errorHandler.js'
 async function studentStatuses ({ status, program } = {}) {
   const students = await Student.find().byProgram(program).sort({ createdAt: 1, _id: 1 })
   const applications = await Application.find().filterBy({ studentId: students.map(s => s._id) }).withDetails()
+  const internships = await Internship.find({ studentId: { $in: students.map(s => s._id) } }).sort({ updatedAt: -1 })
   return buildStudentStatuses(
     students.map(s => s.toJSON()),
     applications.map(a => applicationView(a.toJSON())),
-    { status }
+    { status, internships }
   )
 }
 

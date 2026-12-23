@@ -5,9 +5,11 @@
  */
 import express from 'express'
 import { listStudentStatuses } from '../controllers/monitoring.controller.js'
+import { authorize } from '../middleware/auth.js'
+import { ROLES } from '../utils/roles.js'
 
 const router = express.Router()
 
-router.get('/students', listStudentStatuses)
+router.get('/students', authorize(ROLES.STAFF, ROLES.ADMIN), listStudentStatuses)
 
 export default router

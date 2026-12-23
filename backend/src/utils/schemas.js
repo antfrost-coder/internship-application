@@ -5,6 +5,23 @@
  */
 import { OFFER_STATUSES } from '../models/offer.model.js'
 import { APPLICATION_STATUSES } from '../models/application.model.js'
+import { ALL_ROLES, SIGN_UP_ROLES } from './roles.js'
+
+export const REGISTER_SCHEMA = {
+  email: { type: 'email', required: true },
+  password: { type: 'password', required: true },
+  firstName: { type: 'string', required: true },
+  lastName: { type: 'string', required: true },
+  role: { type: 'enum', values: SIGN_UP_ROLES, required: true },
+  program: { type: 'string' }
+}
+
+export const LOGIN_SCHEMA = {
+  email: { type: 'email', required: true },
+  password: { type: 'string', required: true }
+}
+
+export const ROLE_SCHEMA = { role: { type: 'enum', values: ALL_ROLES, required: true } }
 
 export const STUDENT_SCHEMA = {
   firstName: { type: 'string', required: true },
@@ -32,6 +49,7 @@ export const OFFER_SCHEMA = {
   location: { type: 'string', required: true },
   durationWeeks: { type: 'int', min: 1, max: 52, required: true },
   description: { type: 'string' },
+  requiredSkills: { type: 'stringArray' },
   status: { type: 'enum', values: OFFER_STATUSES }
 }
 
@@ -46,4 +64,20 @@ export const APPLY_SCHEMA = {
 export const APPLICATION_UPDATE_SCHEMA = {
   status: { type: 'enum', values: APPLICATION_STATUSES },
   message: { type: 'string' }
+}
+
+/** Internship information sent to the school (SCRUM-17). */
+export const INTERNSHIP_SCHEMA = {
+  applicationId: { type: 'id', required: true },
+  startDate: { type: 'date', required: true },
+  endDate: { type: 'date', required: true },
+  supervisorName: { type: 'string', required: true },
+  supervisorEmail: { type: 'email', required: true },
+  missions: { type: 'string', required: true }
+}
+
+/** Decision of the school (SCRUM-37). */
+export const DECISION_SCHEMA = {
+  status: { type: 'enum', values: ['approved', 'rejected'], required: true },
+  comment: { type: 'string' }
 }

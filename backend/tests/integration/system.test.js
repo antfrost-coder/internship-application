@@ -33,8 +33,8 @@ describe('System routes', () => {
   })
 
   it('unknown routes and malformed JSON get the standard error shape', async () => {
-    expect((await request(app).get('/api/nothing')).body).toEqual({ error: true, message: 'Route not found' })
-    const bad = await request(app).post('/api/students').set('Content-Type', 'application/json').send('{"oops"')
+    expect((await request(app).get('/nothing')).body).toEqual({ error: true, message: 'Route not found' })
+    const bad = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"oops"')
     expect(bad.status).toBe(400)
     expect(bad.body.error).toBe(true)
   })

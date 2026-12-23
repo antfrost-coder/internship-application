@@ -1,14 +1,15 @@
 /**
  * Integration tests for /api/applications (SCRUM-42).
  */
-import request from 'supertest'
 import { describe, it, expect } from 'vitest'
 import app from '../../src/app.js'
 import { Application } from '../../src/models/index.js'
-import { useTestDatabase, UNKNOWN_ID } from '../helpers/testDb.js'
+import { useTestDatabase, UNKNOWN_ID, as } from '../helpers/testDb.js'
 
 describe('Applications API (integration)', () => {
   const seeded = useTestDatabase()
+  // These tests check the CRUD rules as an administrator; access rights are in access.test.js.
+  const request = app => as(app, seeded().users.admin)
 
   it('GET returns applications with student, offer and company names', async () => {
     const { lea } = seeded().students

@@ -1,13 +1,14 @@
 /**
  * Integration tests for /api/monitoring/students (SCRUM-43) and /api/metrics.
  */
-import request from 'supertest'
 import { describe, it, expect } from 'vitest'
 import app from '../../src/app.js'
-import { useTestDatabase } from '../helpers/testDb.js'
+import { useTestDatabase, as } from '../helpers/testDb.js'
 
 describe('Monitoring API (integration)', () => {
   const seeded = useTestDatabase()
+  // These tests check the CRUD rules as an administrator; access rights are in access.test.js.
+  const request = app => as(app, seeded().users.admin)
 
   it('lists every student with their internship status (SCRUM-30)', async () => {
     const res = await request(app).get('/api/monitoring/students')
@@ -47,7 +48,7 @@ describe('Monitoring API (integration)', () => {
       studentsWithoutInternship: 1,
       companies: 2,
       offers: { open: 2, closed: 1 },
-      applications: { pending: 1, accepted: 1, rejected: 0 }
+      applications: { pending: 1, under_review: 0, interview: 0, accepted: 1, rejected: 0 }
     })
   })
 

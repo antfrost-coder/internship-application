@@ -1,16 +1,17 @@
 /**
  * Integration tests for /api/students (SCRUM-39): Express route → controller → Mongoose model → MongoDB.
  */
-import request from 'supertest'
 import { describe, it, expect } from 'vitest'
 import app from '../../src/app.js'
 import { Student } from '../../src/models/index.js'
-import { useTestDatabase, UNKNOWN_ID } from '../helpers/testDb.js'
+import { useTestDatabase, UNKNOWN_ID, as } from '../helpers/testDb.js'
 
 const newStudent = { firstName: 'Nora', lastName: 'Diallo', email: 'nora.diallo@edu.devinci.fr', program: 'A4 DIA' }
 
 describe('Students API (integration)', () => {
   const seeded = useTestDatabase()
+  // These tests check the CRUD rules as an administrator; access rights are in access.test.js.
+  const request = app => as(app, seeded().users.admin)
 
   it('creates a student, stores it in MongoDB and returns it in the list', async () => {
     const createRes = await request(app).post('/api/students').send(newStudent)

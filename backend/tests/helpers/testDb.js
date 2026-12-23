@@ -7,9 +7,10 @@
  */
 import { beforeAll, afterAll, beforeEach } from 'vitest'
 import mongoose from 'mongoose'
+import supertest from 'supertest'
 import { connectToDb, disconnectFromDb } from '../../src/db/mongo.js'
-import { seedDatabase } from '../../src/db/seedData.js'
-import { Student, Company, Offer, Application } from '../../src/models/index.js'
+import { seedDatabase, ALL_MODELS } from '../../src/db/seedData.js'
+import { createToken } from '../../src/utils/token.js'
 
 /** An id with the right format that no document has: used to test 404s. */
 export const UNKNOWN_ID = '000000000000000000000000'
@@ -32,7 +33,7 @@ export function useTestDatabase () {
       throw new Error(`Refusing to run integration tests on "${name}": the database name must end with "_test"`)
     }
     // Build the unique indexes (student email, one application per student and offer).
-    await Promise.all([Student, Company, Offer, Application].map(Model => Model.syncIndexes()))
+    await Promise.all(ALL_MODELS.map(Model => Model.syncIndexes()))
   })
 
   beforeEach(async () => {
@@ -45,3 +46,6 @@ export function useTestDatabase () {
 
   return () => data
 }
+
+/** Requests sent as a given user: `as(app, seeded().users.lea).get('/api/offers')`. */
+export const as = (app, user) => supertest.agent(app).set('Authorization', `Bearer ${createToken(user._id)}`)

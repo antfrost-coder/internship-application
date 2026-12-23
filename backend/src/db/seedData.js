@@ -2,11 +2,19 @@
  * Demo data of the Internship Application (the same records the in-memory
  * version used in Lab 6). Used by `npm run seed` and by the integration tests.
  */
-import { Student, Company, Offer, Application } from '../models/index.js'
+import { Student, Company, Offer, Application, User, Cv, Notification, Internship } from '../models/index.js'
+import { hashPassword } from '../controllers/auth.controller.js'
+import { ROLES } from '../utils/roles.js'
 
-/** Empties the four collections (indexes are kept). */
+export const ALL_MODELS = [Student, Company, Offer, Application, User, Cv, Notification, Internship]
+
+/** Password of every demo account. Fictional people, never use it for a real one. */
+export const DEMO_PASSWORD = 'Internship2026!'
+let demoHash
+
+/** Empties every collection (indexes are kept). */
 export async function clearDatabase () {
-  await Promise.all([Student, Company, Offer, Application].map(Model => Model.deleteMany({})))
+  await Promise.all(ALL_MODELS.map(Model => Model.deleteMany({})))
 }
 
 /**
@@ -40,9 +48,9 @@ export async function seedDatabase () {
   ])
 
   const [dataAnalyst, devOps, machineLearning] = await Offer.create([
-    { _id: SEED_IDS.offers[0], companyId: dataNova._id, title: 'Data Analyst Intern', field: 'Data', location: 'Paris', durationWeeks: 24, description: 'Build dashboards and analyse customer data with Python and SQL.', publishedAt: new Date('2026-10-20') },
-    { _id: SEED_IDS.offers[1], companyId: cloudWorks._id, title: 'DevOps Engineer Intern', field: 'Cloud', location: 'Lyon', durationWeeks: 20, description: 'Automate CI/CD pipelines and cloud deployments.', publishedAt: new Date('2026-10-22') },
-    { _id: SEED_IDS.offers[2], companyId: dataNova._id, title: 'Machine Learning Intern', field: 'AI', location: 'Paris', durationWeeks: 24, description: 'Train and evaluate recommendation models.', status: 'closed', publishedAt: new Date('2026-09-15') }
+    { _id: SEED_IDS.offers[0], companyId: dataNova._id, title: 'Data Analyst Intern', field: 'Data', location: 'Paris', durationWeeks: 24, requiredSkills: ['Python', 'SQL'], description: 'Build dashboards and analyse customer data with Python and SQL.', publishedAt: new Date('2026-10-20') },
+    { _id: SEED_IDS.offers[1], companyId: cloudWorks._id, title: 'DevOps Engineer Intern', field: 'Cloud', location: 'Lyon', durationWeeks: 20, requiredSkills: ['Docker', 'Linux', 'JavaScript'], description: 'Automate CI/CD pipelines and cloud deployments.', publishedAt: new Date('2026-10-22') },
+    { _id: SEED_IDS.offers[2], companyId: dataNova._id, title: 'Machine Learning Intern', field: 'AI', location: 'Paris', durationWeeks: 24, requiredSkills: ['Python', 'Machine Learning'], description: 'Train and evaluate recommendation models.', status: 'closed', publishedAt: new Date('2026-09-15') }
   ])
 
   const applications = await Application.create([
@@ -50,7 +58,20 @@ export async function seedDatabase () {
     { _id: SEED_IDS.applications[1], studentId: hugo._id, offerId: devOps._id, appliedAt: new Date('2026-10-28T14:30:00Z') }
   ])
 
+  demoHash ??= await hashPassword(DEMO_PASSWORD)
+  const account = (firstName, lastName, email, role, links = {}) => ({ firstName, lastName, email, role, passwordHash: demoHash, ...links })
+  const [leaUser, hugoUser, inesUser, claire, marc, staff, admin] = await User.create([
+    account('Léa', 'Martin', lea.email, ROLES.STUDENT, { studentId: lea._id }),
+    account('Hugo', 'Bernard', hugo.email, ROLES.STUDENT, { studentId: hugo._id }),
+    account('Inès', 'Petit', ines.email, ROLES.STUDENT, { studentId: ines._id }),
+    account('Claire', 'Dubois', 'claire@datanova.example.com', ROLES.RECRUITER, { companyId: dataNova._id }),
+    account('Marc', 'Leroy', 'marc@cloudworks.example.com', ROLES.RECRUITER, { companyId: cloudWorks._id }),
+    account('Sophie', 'Moreau', 'school@iap.example.com', ROLES.STAFF),
+    account('Alex', 'Admin', 'admin@iap.example.com', ROLES.ADMIN)
+  ])
+
   return {
+    users: { lea: leaUser, hugo: hugoUser, ines: inesUser, claire, marc, staff, admin },
     students: { lea, hugo, ines },
     companies: { dataNova, cloudWorks },
     offers: { dataAnalyst, devOps, machineLearning },

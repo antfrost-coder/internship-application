@@ -29,3 +29,20 @@ export function applicationView (application) {
     companyName: company?.name ?? null
   }
 }
+
+/** Internship file with the student, offer and company names (SCRUM-36). */
+export function internshipView (internship) {
+  const { applicationId: application, studentId: student, ...rest } = internship
+  const { offerTitle, companyId, companyName } = applicationView(application)
+  return {
+    ...rest,
+    applicationId: application.id,
+    studentId: student.id,
+    studentName: `${student.firstName} ${student.lastName}`,
+    program: student.program,
+    offerTitle,
+    companyId,
+    companyName,
+    durationWeeks: application.offerId?.durationWeeks ?? null
+  }
+}

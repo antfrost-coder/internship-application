@@ -16,6 +16,15 @@ const URL = /^https?:\/\/\S+$/
 const rules = {
   string: { check: v => typeof v === 'string' && v.trim() !== '', hint: () => 'a non-empty string' },
   email: { check: v => typeof v === 'string' && EMAIL.test(v), hint: () => 'a valid email address' },
+  // bcrypt only reads the first 72 bytes of a password.
+  password: {
+    check: v => typeof v === 'string' && v.trim().length >= 8 && Buffer.byteLength(v) <= 72,
+    hint: () => 'a text of at least 8 characters (72 bytes at most)'
+  },
+  date: {
+    check: v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v)),
+    hint: () => 'a date (YYYY-MM-DD)'
+  },
   url: { check: v => v === null || (typeof v === 'string' && URL.test(v)), hint: () => 'an http(s) URL or null' },
   stringArray: {
     check: v => Array.isArray(v) && v.every(s => typeof s === 'string' && s.trim() !== ''),

@@ -1,15 +1,16 @@
 /**
  * Integration tests for /api/companies (SCRUM-40).
  */
-import request from 'supertest'
 import { describe, it, expect } from 'vitest'
 import app from '../../src/app.js'
-import { useTestDatabase, UNKNOWN_ID } from '../helpers/testDb.js'
+import { useTestDatabase, UNKNOWN_ID, as } from '../helpers/testDb.js'
 
 const newCompany = { name: 'GreenGrid', sector: 'Energy', city: 'Nantes', contactEmail: 'Talent@GreenGrid.example.com' }
 
 describe('Companies API (integration)', () => {
   const seeded = useTestDatabase()
+  // These tests check the CRUD rules as an administrator; access rights are in access.test.js.
+  const request = app => as(app, seeded().users.admin)
 
   it('GET returns all companies and filters by city', async () => {
     expect((await request(app).get('/api/companies')).body.map(c => c.name)).toEqual(['DataNova', 'CloudWorks'])
