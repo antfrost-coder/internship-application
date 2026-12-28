@@ -1,83 +1,64 @@
 name: CI
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-defaults:
-  run:
-    working-directory: backend
+# Every pushed branch is checked, so problems show up before the pull request.
+on: push
 
 jobs:
   backend:
-    name: Lint and test (backend)
+    name: Backend (lint, tests, coverage)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    # A throwaway MongoDB for the integration tests: CI never touches Atlas, no secret is needed.
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      MONGO_URI: mongodb://localhost:27017/iap
+      MONGO_URI_TEST: mongodb://localhost:27017/iap_test
+
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test (fails below the coverage thresholds in vitest.config.js)
+      - run: npm ci
+      - run: npm run lint
+      - name: Tests (fails if coverage is below 80 %, see vitest.config.js)
         run: npm run test:coverage
-
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+      - name: The demo data can be loaded
+        run: npm run seed
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage-report
           path: backend/coverage
 
-  migrations:
-    name: Migrations on PostgreSQL
+  frontend:
+    name: Frontend (lint, build)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: iap
-          POSTGRES_PASSWORD: iap
-          POSTGRES_DB: iap
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U iap"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://iap:iap@localhost:5432/iap
-      JWT_SECRET: ci-only-secret-not-used-in-production
-      BCRYPT_ROUNDS: 4
-      ADMIN_EMAIL: admin@example.com
-      ADMIN_PASSWORD: ci-admin-password
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
-
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-
-      - name: Apply migrations
-        run: npm run migrate
-
-      - name: Migrations are re-runnable
-        run: npm run migrate
-
-      - name: Seed the first administrator
-        run: npm run seed:admin
+      - run: npm run lint
+      - run: npm run build

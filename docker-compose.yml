@@ -1,15 +1,11 @@
-# Local PostgreSQL for development: `docker compose up -d`
+# Local MongoDB, when MongoDB Atlas is not available: `docker compose up -d`
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: iap
-      POSTGRES_PASSWORD: iap
-      POSTGRES_DB: iap
+  mongo:
+    image: mongo:7
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - iap-db:/var/lib/postgresql/data
+      - iap-mongo:/data/db
 
 volumes:
-  iap-db:
+  iap-mongo:

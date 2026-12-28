@@ -1,24 +1,17 @@
-import { Router } from 'express'
-import { asyncHandler } from '../utils/asyncHandler.js'
-import { validateLogin, validateRegistration } from '../utils/validation.js'
+/**
+ * /api/auth: accounts (SCRUM-13, SCRUM-14).
+ *  POST /register   201 { token, user } | 400 | 409 email already used
+ *  POST /login      200 { token, user } | 400 | 401
+ *  GET  /me         200 | 401
+ */
+import express from 'express'
+import { register, login, me } from '../controllers/auth.controller.js'
+import { authenticate } from '../middleware/auth.js'
 
-export function createAuthRouter ({ authService, authenticate }) {
-  const router = Router()
+const router = express.Router()
 
-  // SCRUM-13
-  router.post('/register', asyncHandler(async (req, res) => {
-    const user = await authService.register(validateRegistration(req.body))
-    res.status(201).json({ user })
-  }))
+router.post('/register', register)
+router.post('/login', login)
+router.get('/me', authenticate, me)
 
-  // SCRUM-14
-  router.post('/login', asyncHandler(async (req, res) => {
-    res.json(await authService.login(validateLogin(req.body)))
-  }))
-
-  router.get('/me', authenticate, (req, res) => {
-    res.json({ user: req.user })
-  })
-
-  return router
-}
+export default router

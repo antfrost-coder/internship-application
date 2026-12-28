@@ -1,3 +1,7 @@
+/**
+ * ESLint flat config (ESLint >= 8.57).
+ * Recommended JS rules + Node globals; Vitest globals are imported explicitly in tests.
+ */
 import js from '@eslint/js'
 import globals from 'globals'
 
@@ -6,13 +10,12 @@ export default [
   js.configs.recommended,
   {
     languageOptions: {
-      ecmaVersion: 2023,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: { ...globals.node }
     },
     rules: {
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      eqeqeq: ['error', 'always']
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }]
     }
   }
 ]
